@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Threadform — Drape Lab</title>
+<link rel="icon" href="./favicon.svg" />
+<style>
+  body { margin: 0; background: #0c0d10; color: #eceef2; font: 13px/1.4 Inter, system-ui, sans-serif; overflow: hidden; }
+  #ui { position: fixed; left: 12px; top: 12px; background: rgba(22,24,29,.92); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 12px 14px; width: 300px; z-index: 2; }
+  #ui h1 { font-size: 14px; margin: 0 0 8px; }
+  label { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0; align-items: center; }
+  select, input[type=range] { flex: 1; }
+  pre { font: 11px/1.4 'JetBrains Mono', monospace; white-space: pre-wrap; color: #a9afba; margin: 8px 0 0; }
+  button { background: #ff5b3a; color: #fff; border: 0; border-radius: 8px; padding: 7px 12px; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Drape Lab</h1>
+  <label>Garment <select id="garment"></select></label>
+  <label>Size <select id="size"></select></label>
+  <label>Pose <select id="pose"></select></label>
+  <label>Show <select id="show"><option value="piece">Pieces</option><option value="stretch">Stretch heatmap</option></select></label>
+  <label><input type="checkbox" id="body" checked /> mannequin</label>
+  <label>Frame <input type="range" id="frame" min="0" max="0" value="0" /></label>
+  <button id="run">Run drape</button>
+  <pre id="stats">…</pre>
+</div>
+<script type="module" src="/src/dev/lab.js"></script>
+</body>
+</html>

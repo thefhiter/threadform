@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Threadform — Build Log</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+<style>
+  :root {
+    --bg: #0d0e11; --panel: #15171c; --panel-2: #1b1e24; --line: rgba(255,255,255,.08);
+    --text: #eceef2; --muted: #9aa1ad; --accent: #ff5b3a; --select: #4aa8ff; --ok: #3ccf8e;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --bg:#f4f5f7; --panel:#fff; --panel-2:#f0f1f4; --line:rgba(0,0,0,.09); --text:#16181d; --muted:#5b6270; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 14px 20px; background: color-mix(in oklab, var(--bg) 86%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  header img { width: 30px; height: 30px; }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .live { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(60,207,142,.6); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(60,207,142,0); } 100% { box-shadow: 0 0 0 0 rgba(60,207,142,0); } }
+  @media (prefers-reduced-motion: reduce) { .live i { animation: none; } }
+  a.app { color: var(--text); text-decoration: none; font-weight: 600; font-size: 13px; padding: 7px 12px; border-radius: 8px; background: var(--accent); color: #fff; }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 80px; }
+  .progress { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .bar { flex: 1; height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), #ff9a3a); border-radius: 99px; transition: width .4s ease; }
+  .pct { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 120px; text-align: right; }
+  ol { list-style: none; margin: 0; padding: 0; position: relative; }
+  ol::before { content: ""; position: absolute; left: 15px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+  li { position: relative; padding-left: 48px; margin-bottom: 26px; }
+  li .dot { position: absolute; left: 6px; top: 4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 2px solid var(--ok); }
+  li .dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  li.wip .dot { border-color: var(--accent); }
+  li.wip .dot::after { background: var(--accent); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .meta { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .meta h2 { font-size: 16px; margin: 0; }
+  .meta time { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .tag { font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; background: var(--panel-2); color: var(--muted); }
+  li.wip .tag { color: var(--accent); }
+  .card p { margin: 8px 0 0; color: var(--muted); }
+  .card ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+  .card img { display: block; width: 100%; margin-top: 12px; border-radius: 10px; border: 1px solid var(--line); cursor: zoom-in; }
+  .empty { color: var(--muted); }
+  dialog { border: 0; padding: 0; background: transparent; max-width: 96vw; }
+  dialog::backdrop { background: rgba(0,0,0,.75); }
+  dialog img { max-width: 96vw; max-height: 92vh; border-radius: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="./favicon.svg" alt="" />
+  <div>
+    <h1>Threadform — live build log</h1>
+    <div class="sub">Every milestone below was written, run and screenshotted live while the app was being built.</div>
+  </div>
+  <span class="live" aria-live="polite"><i></i><span id="updated">connecting…</span></span>
+  <a class="app" href="./index.html" target="_blank" rel="noopener">Open the app</a>
+</header>
+<main>
+  <div class="progress"><div class="bar"><div id="bar" style="width:0%"></div></div><span class="pct" id="pct">0%</span></div>
+  <ol id="list"><li class="empty">Waiting for the first milestone…</li></ol>
+</main>
+<dialog id="zoom"><img alt="" /></dialog>
+<script>
+  const list = document.getElementById('list');
+  const zoom = document.getElementById('zoom');
+  zoom.addEventListener('click', () => zoom.close());
+  let last = '';
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  async function poll() {
+    try {
+      const res = await fetch('./build-log/log.json?t=' + Date.now(), { cache: 'no-store' });
+      const txt = await res.text();
+      if (txt !== last) {
+        last = txt;
+        const log = JSON.parse(txt);
+        const done = log.steps.filter((s) => s.status !== 'wip').length;
+        const pct = Math.round((done / Math.max(1, log.planned || log.steps.length)) * 100);
+        document.getElementById('bar').style.width = pct + '%';
+        document.getElementById('pct').textContent = `${done} / ${log.planned || log.steps.length} milestones`;
+        list.innerHTML = log.steps.slice().reverse().map((s) => `
+          <li class="${s.status === 'wip' ? 'wip' : ''}"><span class="dot"></span>
+            <article class="card">
+              <div class="meta"><span class="tag">${s.status === 'wip' ? 'in progress' : 'step ' + s.n}</span><h2>${esc(s.title)}</h2><time>${esc(s.time || '')}</time></div>
+              ${s.text ? `<p>${esc(s.text)}</p>` : ''}
+              ${s.points ? `<ul>${s.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+              ${s.image ? `<img loading="lazy" src="./build-log/${esc(s.image)}?v=${esc(s.time || '')}" alt="Screenshot: ${esc(s.title)}">` : ''}
+            </article></li>`).join('');
+        list.querySelectorAll('img').forEach((img) => img.addEventListener('click', () => { zoom.querySelector('img').src = img.src; zoom.showModal(); }));
+      }
+      document.getElementById('updated').textContent = 'live · ' + new Date().toLocaleTimeString();
+    } catch (e) {
+      document.getElementById('updated').textContent = 'offline — retrying';
+    }
+  }
+  poll();
+  setInterval(poll, 3000);
+</script>
+</body>
+</html>

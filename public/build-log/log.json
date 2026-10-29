@@ -1,0 +1,83 @@
+{
+  "planned": 14,
+  "steps": [
+    {
+      "n": 1,
+      "title": "Reverse-engineered BlankBuilder + project scaffold",
+      "text": "Studied blankbuilder.app (three.js + three-mesh-bvh, pre-made garment models mapped to sewing-pattern pieces, paid cloud renders, watermarked free tier). Threadform is an original, fully free rebuild: Vite + React + three.js + three-gpu-pathtracer, all rendering happens on your own GPU, no limits.",
+      "points": [
+        "Live dev server on :9113 with hot reload — the app tab updates as code is written",
+        "Design system: graphite pro-editor UI, thread-vermilion accent, blue selection, dark + light themes",
+        "Plan: parametric sewing patterns graded XS–3XL → cloth drape simulation → live 3D + pattern editor → path-traced studio renders → print files / spec sheet / 360° video"
+      ],
+      "status": "done",
+      "time": "29/10/2026, 19:17:11",
+      "image": "step-01.png"
+    },
+    {
+      "n": 2,
+      "title": "Garment engine: real sewing patterns + cloth simulation",
+      "text": "Instead of shipping pre-made 3D models, every garment is drafted as real flat pattern pieces (graded XS–3XL), meshed, and virtually sewn around an invisible mannequin with a position-based cloth solver — so artwork placed on the pattern lands on the 3D shirt at its true printed size.",
+      "points": [
+        "Pattern drafting: crew-neck tee block, sleeve cap solved to match the armhole length, oversized / crop / long-sleeve / tank variants",
+        "Mesher: constrained Delaunay (Delaunator + Constrainautor), seam edges share vertex counts so pieces sew 1:1",
+        "Mannequin: signed-distance body (torso loft, neck, shoulders, tapered arms), baked to a voxel grid for speed",
+        "Solver: 1500 small substeps, seams zip closed, arms lower from T-pose, friction once settled, final relaxation for print-accurate lengths",
+        "Debugging live in the Drape Lab (/drape-lab.html): fixed sliding shoulders, tangled sleeves and a collapsed flat lay along the way",
+        "Three poses: ghost mannequin, on hanger, flat lay on a shirt board"
+      ],
+      "status": "done",
+      "time": "29/10/2026, 19:52:59",
+      "image": "step-02.png"
+    },
+    {
+      "n": 3,
+      "title": "The studio: pattern editor + live 3D, wired together",
+      "text": "The full editor is up: everything you place on the sewing pattern is composited into a texture atlas that wraps the simulated garment, so the 3D shirt updates live as you design. Shown: your BANKAI 'First Release' drop built into the app as a brand template — oversized heavyweight tee, logo + 卍解 line on the chest, the manga-poster print on the back, sleeve hits, black hanger, window-blind shadows.",
+      "points": [
+        "Pattern editor: true-scale pieces, rulers in mm / cm / in, zoom & pan, drag / scale / rotate artwork, snapping to centre line and classic chest positions, live 'print size' and 'distance below collar' readouts",
+        "Inspector: layers with drag-reorder, text with 14 bundled fonts (incl. Japanese + Arabic), arc text, outlines, shapes, image adjustments, one-click white-background removal, blend modes",
+        "Fabric: solid or 5-stop gradients, colour blocking per piece, 10 knit materials with procedural knit normal maps at true stitch scale",
+        "Scene: backdrop colours, 5 lighting presets, gobo shadow patterns (window, blinds, leaves, palms), hanger styles",
+        "Engine: drape runs in a Web Worker and streams the sewing animation into the 3D view; results cached in IndexedDB",
+        "Fixed along the way: symmetric meshing + mirror-symmetric solver so garments hang perfectly straight"
+      ],
+      "status": "done",
+      "time": "29/10/2026, 20:59:13",
+      "image": "step-03.png"
+    },
+    {
+      "n": 4,
+      "title": "Studio renders: path tracing + AI denoising on your own GPU",
+      "text": "BlankBuilder sells cloud renders (3–300 a month). Threadform path-traces locally for free with three-gpu-pathtracer — WebGPU compute kernels when available, a WebGL tracer otherwise — then cleans the image with Open Image Denoise (the denoiser Blender uses), bundled offline. This is a real 1200×1500 render of the BANKAI tee, made on this laptop's Intel GPU.",
+      "points": [
+        "Debugged live: shared index buffers corrupted the merged ray-tracing geometry → separate buffers",
+        "WebGL shader compile took 2+ minutes on Windows/D3D → switched to the WebGPU path tracer (first pixels in ~5–20 s)",
+        "Snapshots skipped tone mapping (three.js only tone-maps on screen) → render through the canvas",
+        "Path-traced exposure calibrated against the live preview; the preview's studio environment is baked into an HDR for the tracer",
+        "Gobo shadows rebuilt as real geometry (a physical 'flag' in front of the key light)",
+        "Smooth Phong-tessellated subdivision removes jagged shadow terminators on folds",
+        "Sizes: catalogue 4:5, large, square, story, banner, custom · Draft → Maximum · transparent PNG/WebP · JPEG"
+      ],
+      "status": "done",
+      "time": "29/10/2026, 23:02:10",
+      "image": "step-04.png"
+    },
+    {
+      "n": 5,
+      "title": "Exports, projects, and your BANKAI brand built in",
+      "text": "Everything BlankBuilder keeps behind a paywall is free here, and it all runs in your browser. Your brand is the default: first launch opens 'BANKAI — Classic tee' (a BlankBuilder-style classic tee on a white hanger with leaf shadows, the First Release poster on the chest, logo on the back, 卍解 on the sleeve), and the Design tab carries a BANKAI brand kit (logos, print, brand colours first in every picker).",
+      "points": [
+        "Print files: every piece as a PNG at true physical size with DPI embedded (front = 6260×8622 px @ 300 dpi = exactly 53×73 cm), artwork-only or full panels with bleed, + real-scale SVG cut pattern",
+        "Spec sheet PDF: front/back mockups, fabric & colours, placement diagrams measured from the collar, graded XS–3XL size chart (it even caught a print sitting 2 cm too high — fixed)",
+        "360° video: H.264 MP4 in 4:5, 1:1 or 9:16, recorded straight from the studio",
+        "Colourways: one render per colour + a contact sheet",
+        "Projects: unlimited autosaved designs in the browser, .threadform files with embedded artwork",
+        "Realism: procedural gravity-aligned wrinkles slider, sheen scaled by fabric lightness so black stays black"
+      ],
+      "status": "done",
+      "time": "30/10/2026, 00:17:24",
+      "image": "step-05.png"
+    }
+  ]
+}
