@@ -60,9 +60,11 @@ function sleeveFrame(body, side) {
  *   stretch: {i,j,rest}, bend: {i,j,rest}, seams: Uint32Array pairs, edgeVerts }
  */
 export function buildCloth(garment, body, spacing = 14) {
+  // patch pieces (pockets) are not simulated: they are laid onto their host panel afterwards
+  const simPieces = garment.pieces.filter((p) => !p.patch);
   // shared segment counts for seam-paired edges
   const segCount = {};
-  for (const p of garment.pieces) segCount[p.id] = {};
+  for (const p of simPieces) segCount[p.id] = {};
   const edgeOf = (pid, eid) => garment.pieces.find((p) => p.id === pid).edges.find((e) => e.id === eid);
   for (const [pa, ea, pb, eb] of garment.seams) {
     const L = (polylineLength(edgeOf(pa, ea).pts) + polylineLength(edgeOf(pb, eb).pts)) / 2;
@@ -71,7 +73,7 @@ export function buildCloth(garment, body, spacing = 14) {
     segCount[pb][eb] = n;
   }
 
-  const meshes = garment.pieces.map((p) => ({ p, m: meshPiece(p.edges, segCount[p.id], spacing) }));
+  const meshes = simPieces.map((p) => ({ p, m: meshPiece(p.edges, segCount[p.id], spacing) }));
   const N = meshes.reduce((s, x) => s + x.m.pts.length, 0);
   const NT = meshes.reduce((s, x) => s + x.m.tris.length, 0);
   const pos = new Float32Array(N * 3);
@@ -90,7 +92,15 @@ export function buildCloth(garment, body, spacing = 14) {
     const rig = garment.rig[p.id];
     const nv = m.pts.length;
     let place;
-    if (rig.wrap === 'front' || rig.wrap === 'back') {
+    if (rig.wrap === 'hood') {
+      // two flat panels either side of a (temporary) head, crown seams facing each other
+      const side = rig.side;
+      const gap = 74;
+      const top = 300; // hood top above the neck point
+      const hb = p.bounds;
+      // the neck edge starts tilted like the neckline: low at the throat, high at the nape
+      place = (x, y) => [side * gap, top - (y - hb.minY) * 0.92 - 75 * Math.max(0, 1 - Math.abs(x) / hb.w) * Math.min(1, (y - hb.minY) / hb.h), 92 - Math.abs(x) * 0.95];
+    } else if (rig.wrap === 'front' || rig.wrap === 'back') {
       const sgn = rig.wrap === 'front' ? 1 : -1;
       place = (x, y) => {
         const th = tw.tbl.theta(x);
@@ -159,9 +169,9 @@ export function buildCloth(garment, body, spacing = 14) {
 
   // left/right mirror partner of every vertex (garment and body are symmetric about x = 0)
   const mirrorPiece = {};
-  for (const p of garment.pieces) {
+  for (const p of simPieces) {
     const r = garment.rig[p.id];
-    if (r.wrap === 'sleeve') mirrorPiece[p.id] = garment.pieces.find((q) => garment.rig[q.id].wrap === 'sleeve' && garment.rig[q.id].side === -r.side)?.id;
+    if (r.side) mirrorPiece[p.id] = simPieces.find((q) => garment.rig[q.id].wrap === r.wrap && garment.rig[q.id].side === -r.side)?.id;
     else mirrorPiece[p.id] = p.id;
   }
   // tolerance match through a coarse spatial hash (rounded keys break on .5 boundaries)
@@ -193,7 +203,42 @@ export function buildCloth(garment, body, spacing = 14) {
   }
   if (!complete) mirror = null;
 
+  // extra collision thickness per vertex: a hood rests on top of the back panel, so it keeps
+  // a few mm more distance from the body than the panel underneath it
+  const extra = new Float32Array(N);
+  const hood = new Uint8Array(N);
+  pieces.forEach((pc) => {
+    if (garment.rig[pc.id]?.wrap === 'hood') { extra.fill(6, pc.v0, pc.v0 + pc.nv); hood.fill(1, pc.v0, pc.v0 + pc.nv); }
+  });
+
+  // vertex loops of rib-trimmed openings (neck, waistband, cuffs): the solver stiffens them
+  // like a real rib band once the seams have closed
+  const ribLoops = [];
+  for (const t of garment.trims || []) {
+    const lists = t.along.map(([pid, eid]) => edgeVerts[pid]?.[eid]).filter(Boolean);
+    if (!lists.length) continue;
+    const P = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+    const d = (a, b) => { const A = P(a), B = P(b); return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]); };
+    let loop = lists[0].slice();
+    for (let k = 1; k < lists.length; k++) {
+      const next = lists[k].slice();
+      const tail = loop[loop.length - 1];
+      if (k === 1) {
+        const e0 = next[0], e1 = next[next.length - 1];
+        if (Math.min(d(loop[0], e0), d(loop[0], e1)) < Math.min(d(tail, e0), d(tail, e1))) loop.reverse();
+      }
+      const t2 = loop[loop.length - 1];
+      if (d(t2, next[next.length - 1]) < d(t2, next[0])) next.reverse();
+      loop = loop.concat(next.slice(1));
+    }
+    if (loop.length >= 8) ribLoops.push(Uint32Array.from(loop));
+  }
+
   return {
+    ribLoops,
+    head: !!garment.head,
+    extra,
+    hood,
     N, pos, uv2d, piece: pieceIdx, pieces, tris, mirror,
     stretch: { i: Uint32Array.from(sI), j: Uint32Array.from(sJ), rest: rest2(sI, sJ) },
     bend: { i: Uint32Array.from(bI), j: Uint32Array.from(bJ), rest: rest2(bI, bJ) },

@@ -52,10 +52,14 @@ function armholeHalf(sp, ua, scoop) {
 }
 
 /** Build a symmetric body panel (front or back) from its RIGHT-half description. */
-function bodyPanel({ nh, drop, sp, ua, hem, scoop, hemCurve = 0 }) {
+function bodyPanel({ nh, drop, sp, ua, hem, scoop, hemCurve = 0, splitNeck = false }) {
   const neckR = neckHalf(nh, drop);
   const neckL = mirrorX(neckR);
   const neck = chain(neckL, neckR); // left HPS → centre → right HPS
+  // a hood attaches to each half of the neckline separately
+  const neckEdges = splitNeck
+    ? [{ id: 'neckL', pts: neckL }, { id: 'neckR', pts: neckR.map((q) => ({ ...q })) }]
+    : [{ id: 'neck', pts: neck }];
   const shoulderR = line({ x: nh, y: 0 }, sp);
   const armR = armholeHalf(sp, ua, scoop);
   const sideR = line(ua, hem);
@@ -66,7 +70,7 @@ function bodyPanel({ nh, drop, sp, ua, hem, scoop, hemCurve = 0 }) {
   const armL = mirrorX(armR);
   const shoulderL = mirrorX(shoulderR);
   return [
-    { id: 'neck', pts: neck },
+    ...neckEdges,
     { id: 'shoulderR', pts: shoulderR },
     { id: 'armholeR', pts: armR },
     { id: 'sideR', pts: sideR },
@@ -109,6 +113,54 @@ function sleevePiece({ wb, hc, length, hw }) {
 }
 
 const edgeLen = (edges, id) => polylineLength(edges.find((e) => e.id === id).pts);
+
+/** Depth of a piece's neckline (centre neck point), whatever its neck edges are called. */
+export function neckDepth(piece) {
+  let d = -Infinity;
+  for (const e of piece.edges) if (e.id.startsWith('neck')) for (const q of e.pts) d = Math.max(d, q.y);
+  return d === -Infinity ? (piece.bounds ? piece.bounds.minY : 0) : d;
+}
+
+/** Split a polyline at an arc length. */
+function splitAt(pts, len) {
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (acc + l >= len) {
+      const t = (len - acc) / l;
+      const m = { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t };
+      return [[...pts.slice(0, i), m], [m, ...pts.slice(i)]];
+    }
+    acc += l;
+  }
+  return [pts, [pts[pts.length - 1], pts[pts.length - 1]]];
+}
+
+/**
+ * Hood side panel for the wearer's LEFT side, seen from outside (x → back of the head).
+ * Its neck edge is split where it meets the shoulder seam so it sews 1:1 onto the front and
+ * back halves of the neckline.
+ */
+function hoodPanel(frontHalf, backHalf, height = 365) {
+  const total = frontHalf + backHalf;
+  const A = { x: 0, y: height }; // centre-front neck point
+  const curve = (nb) => cubic(A, { x: nb * 0.35, y: height + 6 }, { x: nb * 0.7, y: height - 4 }, { x: nb, y: height - 24 }, 40);
+  let nb = total * 0.97;
+  let neck = curve(nb);
+  for (let k = 0; k < 6; k++) { nb *= total / polylineLength(neck); neck = curve(nb); }
+  const [toH, toB] = splitAt(neck, frontHalf); // A → H → B
+  const B = neck[neck.length - 1];
+  const T = { x: 10, y: 22 };
+  return [
+    { id: 'face', pts: line(A, T) },
+    { id: 'crown', pts: cubic(T, { x: 130, y: -28 }, { x: nb + 85, y: height * 0.32 }, B, 40) },
+    { id: 'neckBack', pts: toB.slice().reverse() },
+    { id: 'neckFront', pts: toH.slice().reverse() },
+  ];
+}
+
+/** Mirror a whole edge loop (left ↔ right piece), keeping a consistent loop direction. */
+const mirrorLoop = (edges) => edges.slice().reverse().map((e) => ({ id: e.id, pts: mirrorX(e.pts) }));
 
 // ---------------------------------------------------------------------------------------
 // Garment catalogue
@@ -184,6 +236,152 @@ function draftTee(size, variant) {
   };
 }
 
+function draftHoodie(size) {
+  const g = gradeOf(TEE_GRADE, size);
+  const W = g.halfChest / 2 + 22;
+  const nh = g.neck / 2 + 10;
+  const sx = g.shoulder / 2 + 18;
+  const sd = 40;
+  const armDepth = g.armDepth + 25;
+  const L = g.length - 40; // body above the waistband rib
+  const sp = { x: sx, y: sd };
+  const ua = { x: Math.max(W, sx + 18), y: armDepth };
+  const front = bodyPanel({ nh, drop: g.frontDrop + 8, sp, ua, hem: { x: ua.x, y: L }, scoop: 14, splitNeck: true });
+  const back = bodyPanel({ nh, drop: 26, sp, ua, hem: { x: ua.x, y: L + 8 }, scoop: 7, splitNeck: true });
+  const halfCap = (edgeLen(front, 'armholeR') + edgeLen(back, 'armholeL')) / 2 + 3;
+  const hc = Math.max(40, (armDepth - sd) * 0.36);
+  const wb = solveBicep(halfCap, hc);
+  const sleeveLen = g.longSleeve - 70; // the rib cuff adds the rest
+  const sleeve = sleevePiece({ wb, hc, length: sleeveLen, hw: Math.min(wb - 8, g.sleeveOpen * 0.68) });
+  const hoodL = hoodPanel(edgeLen(front, 'neckR'), edgeLen(back, 'neckL'));
+  const hoodR = mirrorLoop(hoodL);
+  // kangaroo pocket: a patch on the front panel, in front-panel coordinates
+  const pb = L - 22, pt = L - 255, wBot = 165, wTop = 118;
+  const open = cubic({ x: wTop, y: pt }, { x: wTop + 8, y: pt + 70 }, { x: wBot - 28, y: pb - 95 }, { x: wBot, y: pb - 40 }, 20);
+  const pocket = [
+    { id: 'top', pts: line({ x: -wTop, y: pt }, { x: wTop, y: pt }) },
+    { id: 'openR', pts: open },
+    { id: 'sideR', pts: line({ x: wBot, y: pb - 40 }, { x: wBot, y: pb }) },
+    { id: 'bottom', pts: line({ x: wBot, y: pb }, { x: -wBot, y: pb }) },
+    { id: 'sideL', pts: line({ x: -wBot, y: pb }, { x: -wBot, y: pb - 40 }) },
+    { id: 'openL', pts: mirrorX(open) },
+  ];
+  const hemLen = edgeLen(front, 'hem') + edgeLen(back, 'hem');
+  const cuffLen = edgeLen(sleeve, 'hem');
+  const faceLen = edgeLen(hoodL, 'face') * 2;
+  return {
+    id: 'hoodie',
+    name: 'Hoodie',
+    size,
+    pieces: [
+      { id: 'front', name: 'Front', edges: front, cut: 1, fold: true },
+      { id: 'back', name: 'Back', edges: back, cut: 1, fold: true },
+      { id: 'sleeveR', name: 'Right sleeve', edges: sleeve, cut: 1 },
+      { id: 'sleeveL', name: 'Left sleeve', edges: sleeve.map((e) => ({ id: e.id, pts: e.pts.map((q) => ({ ...q })) })), cut: 1 },
+      { id: 'hoodL', name: 'Hood left', edges: hoodL, cut: 1 },
+      { id: 'hoodR', name: 'Hood right', edges: hoodR, cut: 1 },
+      { id: 'pocket', name: 'Kangaroo pocket', edges: pocket, cut: 1, patch: { on: 'front', lift: 2.6 } },
+    ],
+    trims: [
+      { id: 'waistband', name: 'Waistband rib', kind: 'rib', w: Math.round(hemLen * 0.86), h: 68, along: [['front', 'hem'], ['back', 'hem']] },
+      { id: 'cuffL', name: 'Cuff L', kind: 'rib', w: Math.round(cuffLen * 0.8), h: 68, along: [['sleeveL', 'hem']] },
+      { id: 'cuffR', name: 'Cuff R', kind: 'rib', w: Math.round(cuffLen * 0.8), h: 68, along: [['sleeveR', 'hem']] },
+      { id: 'hoodFacing', name: 'Hood facing', kind: 'rib', w: Math.round(faceLen), h: 22, along: [['hoodL', 'face'], ['hoodR', 'face']] },
+    ],
+    seams: [
+      ['front', 'shoulderR', 'back', 'shoulderL'],
+      ['front', 'shoulderL', 'back', 'shoulderR'],
+      ['front', 'sideR', 'back', 'sideL'],
+      ['front', 'sideL', 'back', 'sideR'],
+      ['front', 'armholeR', 'sleeveL', 'capA'],
+      ['back', 'armholeL', 'sleeveL', 'capB'],
+      ['front', 'armholeL', 'sleeveR', 'capB'],
+      ['back', 'armholeR', 'sleeveR', 'capA'],
+      ['sleeveL', 'underA', 'sleeveL', 'underB'],
+      ['sleeveR', 'underA', 'sleeveR', 'underB'],
+      ['hoodL', 'crown', 'hoodR', 'crown'],
+      ['hoodL', 'neckFront', 'front', 'neckR'],
+      ['hoodL', 'neckBack', 'back', 'neckL'],
+      ['hoodR', 'neckFront', 'front', 'neckL'],
+      ['hoodR', 'neckBack', 'back', 'neckR'],
+    ],
+    rig: {
+      front: { wrap: 'front' },
+      back: { wrap: 'back' },
+      sleeveL: { wrap: 'sleeve', side: 1 },
+      sleeveR: { wrap: 'sleeve', side: -1 },
+      hoodL: { wrap: 'hood', side: 1 },
+      hoodR: { wrap: 'hood', side: -1 },
+    },
+    head: true, // a temporary head holds the hood up while it is sewn
+    stitch: [['pocket', 'top', 8]],
+    measures: { halfChest: Math.round(ua.x * 2), length: Math.round(L + 68), sleeve: Math.round(sleeveLen + 68), shoulder: Math.round(sx * 2) },
+    dims: { sx, sd, armDepth, W: ua.x, L, nh, wb, hc },
+  };
+}
+
+/** Crewneck sweatshirt: fleece body, long sleeves, rib neck, cuffs and waistband. */
+function draftSweatshirt(size) {
+  const g = gradeOf(TEE_GRADE, size);
+  const W = g.halfChest / 2 + 22;
+  const nh = g.neck / 2 + 4;
+  const sx = g.shoulder / 2 + 18;
+  const sd = 40;
+  const armDepth = g.armDepth + 25;
+  const L = g.length - 45; // body above the waistband rib
+  const sp = { x: sx, y: sd };
+  const ua = { x: Math.max(W, sx + 18), y: armDepth };
+  const front = bodyPanel({ nh, drop: g.frontDrop, sp, ua, hem: { x: ua.x, y: L }, scoop: 14 });
+  const back = bodyPanel({ nh, drop: 24, sp, ua, hem: { x: ua.x, y: L + 8 }, scoop: 7 });
+  const halfCap = (edgeLen(front, 'armholeR') + edgeLen(back, 'armholeL')) / 2 + 3;
+  const hc = Math.max(40, (armDepth - sd) * 0.36);
+  const wb = solveBicep(halfCap, hc);
+  const sleeveLen = g.longSleeve - 65; // the rib cuff adds the rest
+  const sleeve = sleevePiece({ wb, hc, length: sleeveLen, hw: Math.min(wb - 8, g.sleeveOpen * 0.7) });
+  const neckLen = edgeLen(front, 'neck') + edgeLen(back, 'neck');
+  const hemLen = edgeLen(front, 'hem') + edgeLen(back, 'hem');
+  const cuffLen = edgeLen(sleeve, 'hem');
+  return {
+    id: 'sweatshirt',
+    name: 'Crewneck Sweatshirt',
+    size,
+    pieces: [
+      { id: 'front', name: 'Front', edges: front, cut: 1, fold: true },
+      { id: 'back', name: 'Back', edges: back, cut: 1, fold: true },
+      { id: 'sleeveR', name: 'Right sleeve', edges: sleeve, cut: 1 },
+      { id: 'sleeveL', name: 'Left sleeve', edges: sleeve.map((e) => ({ id: e.id, pts: e.pts.map((q) => ({ ...q })) })), cut: 1 },
+    ],
+    trims: [
+      { id: 'neckRib', name: 'Neck rib', kind: 'rib', w: Math.round(neckLen * 0.86), h: 24, along: [['front', 'neck'], ['back', 'neck']] },
+      { id: 'waistband', name: 'Waistband rib', kind: 'rib', w: Math.round(hemLen * 0.86), h: 62, along: [['front', 'hem'], ['back', 'hem']] },
+      { id: 'cuffL', name: 'Cuff L', kind: 'rib', w: Math.round(cuffLen * 0.8), h: 62, along: [['sleeveL', 'hem']] },
+      { id: 'cuffR', name: 'Cuff R', kind: 'rib', w: Math.round(cuffLen * 0.8), h: 62, along: [['sleeveR', 'hem']] },
+    ],
+    seams: [
+      ['front', 'shoulderR', 'back', 'shoulderL'],
+      ['front', 'shoulderL', 'back', 'shoulderR'],
+      ['front', 'sideR', 'back', 'sideL'],
+      ['front', 'sideL', 'back', 'sideR'],
+      ['front', 'armholeR', 'sleeveL', 'capA'],
+      ['back', 'armholeL', 'sleeveL', 'capB'],
+      ['front', 'armholeL', 'sleeveR', 'capB'],
+      ['back', 'armholeR', 'sleeveR', 'capA'],
+      ['sleeveL', 'underA', 'sleeveL', 'underB'],
+      ['sleeveR', 'underA', 'sleeveR', 'underB'],
+    ],
+    rig: {
+      front: { wrap: 'front' },
+      back: { wrap: 'back' },
+      sleeveL: { wrap: 'sleeve', side: 1 },
+      sleeveR: { wrap: 'sleeve', side: -1 },
+    },
+    stitch: [],
+    defaultMaterial: 'fleece',
+    measures: { halfChest: Math.round(ua.x * 2), length: Math.round(L + 62), sleeve: Math.round(sleeveLen + 62), shoulder: Math.round(sx * 2) },
+    dims: { sx, sd, armDepth, W: ua.x, L, nh, wb, hc },
+  };
+}
+
 function draftTank(size) {
   const g = gradeOf(TEE_GRADE, size);
   const W = g.halfChest / 2 - 5;
@@ -228,10 +426,17 @@ export const GARMENTS = [
   { id: 'tee-long', name: 'Long Sleeve Tee', cut: 'Unisex · crew neck', draft: (s) => draftTee(s, 'long') },
   { id: 'tee-crop', name: 'Crop Tee', cut: 'Cropped · relaxed', draft: (s) => draftTee(s, 'crop') },
   { id: 'tank', name: 'Tank Top', cut: 'Scoop neck · bound', draft: (s) => draftTank(s) },
+  { id: 'sweatshirt', name: 'Sweatshirt', cut: 'Crewneck · rib trims', material: 'fleece', draft: (s) => draftSweatshirt(s) },
+];
+
+/** Experimental garments (not offered in the UI yet): the hood needs cloth-to-cloth collision
+ *  to rest convincingly, which the solver doesn't do yet. */
+export const EXPERIMENTAL = [
+  { id: 'hoodie', name: 'Hoodie', cut: 'Pullover · kangaroo pocket', draft: (s) => draftHoodie(s) },
 ];
 
 export function draftGarment(id, size = 'M') {
-  const g = GARMENTS.find((x) => x.id === id) || GARMENTS[0];
+  const g = GARMENTS.find((x) => x.id === id) || EXPERIMENTAL.find((x) => x.id === id) || GARMENTS[0];
   const d = g.draft(size);
   d.id = g.id;
   d.cutLabel = g.cut;
@@ -253,10 +458,17 @@ export function draftGarment(id, size = 'M') {
  */
 export function layoutPieces(d, gap = 60, rowGap = 95) {
   const pos = {};
-  const rows = [
-    d.pieces.filter((p) => p.id === 'front' || p.id === 'back'),
-    d.pieces.filter((p) => p.id !== 'front' && p.id !== 'back'),
-  ];
+  const main = d.pieces.filter((p) => p.id === 'front' || p.id === 'back');
+  const rows = [main];
+  // other pieces wrap into rows no wider than the body row
+  const maxRow = Math.max(900, main.reduce((s, p) => s + p.bounds.w, 0) + gap * (main.length - 1));
+  let cur = [], curW = 0;
+  for (const p of d.pieces.filter((q) => q.id !== 'front' && q.id !== 'back')) {
+    if (cur.length && curW + gap + p.bounds.w > maxRow) { rows.push(cur); cur = []; curW = 0; }
+    curW += (cur.length ? gap : 0) + p.bounds.w;
+    cur.push(p);
+  }
+  if (cur.length) rows.push(cur);
   let y = 0, maxW = 0;
   for (const row of rows) {
     if (!row.length) continue;

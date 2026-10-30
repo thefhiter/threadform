@@ -81,6 +81,25 @@ export function drape(cloth, body, options = {}) {
   };
   if (MI) symmetrize(x);
 
+  const EX = cloth.extra || null;
+  // rib bands: skip-distance constraints captured from the sewn shape (see below)
+  let ribI = null, ribJ = null, ribR = null;
+  const captureRibs = () => {
+    const I = [], J = [], R = [];
+    for (const loop of cloth.ribLoops || []) {
+      const n = loop.length;
+      for (const skip of [3, 6, 11]) {
+        for (let k = 0; k < n; k++) {
+          const a = loop[k], b = loop[(k + skip) % n];
+          if (a === b) continue;
+          I.push(a); J.push(b);
+          R.push(Math.hypot(x[a * 3] - x[b * 3], x[a * 3 + 1] - x[b * 3 + 1], x[a * 3 + 2] - x[b * 3 + 2]));
+        }
+      }
+    }
+    ribI = Uint32Array.from(I); ribJ = Uint32Array.from(J); ribR = Float32Array.from(R);
+  };
+  const HM = (o.head ?? cloth.head) ? cloth.hood || null : null;
   const steps = o.steps, dt = o.dt;
   const nS = SI.length, nB = BI.length;
   let lastReport = -1;
@@ -92,8 +111,30 @@ export function drape(cloth, body, options = {}) {
     const damp = t < 0.75 ? 0.985 : 0.95;
     // arms start near a T-pose and are lowered into the final pose
     const ang = body.startAngle + (body.finalAngle - body.startAngle) * smooth(0.3, 0.72, t);
+    // a hood is sewn around a temporary head that then shrinks away so the hood drops
+    if ((o.head ?? cloth.head) && body.head) {
+      // 1) a head holds the hood up while it is sewn; 2) it slides straight back above the
+      // shoulders; 3) it sinks and flattens into a cushion behind the upper back, so the hood
+      // ends up lying spread over the back instead of collapsing
+      const H = body.head;
+      const R0 = o.headR ?? 86, Y0 = o.headY ?? 145;
+      if (!o.hoodDown) {
+        // hood up: an invisible head (only the hood touches it) keeps the hood's shape
+        H.c[0] = 0; H.c[1] = Y0; H.c[2] = -18;
+        H.r[0] = H.r[1] = H.r[2] = R0;
+      } else {
+        // experimental hood-down choreography: the head slides back and flattens
+        const back = smooth(0.44, 0.6, t), down = smooth(0.52, 0.74, t);
+        const restZ = H.backZ - 22;
+        H.c[2] = -18 + (restZ + 10 - -18) * back;
+        H.c[1] = Y0 - 60 * back - 130 * down;
+        H.r[0] = R0 + (120 - R0) * down;
+        H.r[1] = R0 + (110 - R0) * down;
+        H.r[2] = R0 - (R0 - 24) * smooth(0.46, 0.7, t);
+      }
+    }
     // frictionless while the arms move (sleeves must slide along them), grippy once settled
-    const fric = Math.min(1, o.friction) * smooth(0.7, 0.8, t);
+    const fric = Math.min(1, o.friction) * (cloth.head ? smooth(0.82, 0.9, t) : smooth(0.7, 0.8, t));
     let gx = g[0] * grav * dt, gy = g[1] * grav * dt, gz = g[2] * grav * dt;
     if (body.lay) {
       // flat lay: sewn upright like on a hanger, then gravity tips over towards the table
@@ -104,11 +145,17 @@ export function drape(cloth, body, options = {}) {
     const floorOn = floorZ !== null && t > 0.45;
 
     for (let i = 0; i < N * 3; i += 3) {
-      v[i] = (v[i] + gx) * damp; v[i + 1] = (v[i + 1] + gy) * damp; v[i + 2] = (v[i + 2] + gz) * damp;
+      // a hood is held by its own stiffness: lighter in the solver so it doesn't drag the neckline
+      const w = HM && HM[i / 3] && o.hoodDown ? 0.22 : 1;
+      v[i] = (v[i] + gx * w) * damp; v[i + 1] = (v[i + 1] + gy * w) * damp; v[i + 2] = (v[i + 2] + gz * w) * damp;
       p[i] = x[i] + v[i] * dt; p[i + 1] = x[i + 1] + v[i + 1] * dt; p[i + 2] = x[i + 2] + v[i + 2] * dt;
     }
 
     for (let it = 0; it < o.iters; it++) solveDist(SI, SJ, SR, nS, 1, 1, false);
+    // once the garment is sewn (seams closed, before gravity has pulled it out of shape),
+    // freeze each rib-trimmed opening's ring shape and keep it, like a rib band would
+    if (!ribI && !body.lay && t >= 0.3 && cloth.ribLoops?.length) captureRibs();
+    if (ribI) solveDist(ribI, ribJ, ribR, ribI.length, 0.5, 1, false);
     solveDist(BI, BJ, BR, nB, o.bend, 1, false);
     // seams: zip from their starting gap down to zero
     for (let k = 0; k < nSeam; k++) {
@@ -123,16 +170,17 @@ export function drape(cloth, body, options = {}) {
     }
 
     // body collision with friction
-    const th = o.thickness;
+    const thBase = o.thickness;
     if (floorOn) {
-      for (let i = 2; i < N * 3; i += 3) if (p[i] < floorZ + th) {
-        p[i] = floorZ + th;
+      for (let i = 2; i < N * 3; i += 3) if (p[i] < floorZ + thBase) {
+        p[i] = floorZ + thBase;
         // table friction
         p[i - 2] -= (p[i - 2] - x[i - 2]) * fric; p[i - 1] -= (p[i - 1] - x[i - 1]) * fric;
       }
     }
     for (let i = 0; i < N * 3; i += 3) {
       let d;
+      const th = thBase + (EX ? EX[i / 3] : 0);
       if (sample) {
         d = sample(p[i], p[i + 1], p[i + 2], shrink, ang, nrm);
         if (d >= th) continue;
@@ -149,6 +197,22 @@ export function drape(cloth, body, options = {}) {
       const tx = mx - mn * nrm[0], ty = my - mn * nrm[1], tz = mz - mn * nrm[2];
       const f = fric;
       p[i] -= tx * f; p[i + 1] -= ty * f; p[i + 2] -= tz * f;
+    }
+    // hood helper (head → cushion): only the hood's own cloth touches it
+    if (HM && body.head && body.head.r[0] > 1) {
+      const H = body.head, [rx, ry, rz] = H.r;
+      for (let v = 0; v < N; v++) {
+        if (!HM[v]) continue;
+        const i = v * 3;
+        const qx = (p[i] - H.c[0]) / rx, qy = (p[i + 1] - H.c[1]) / ry, qz = (p[i + 2] - H.c[2]) / rz;
+        const k0 = Math.hypot(qx, qy, qz);
+        if (k0 >= 1.04) continue;
+        const gx = qx / rx, gy = qy / ry, gz = qz / rz;
+        const k1 = Math.hypot(gx, gy, gz) || 1;
+        const d = (k0 * (k0 - 1)) / k1 - 3;
+        if (d >= 0) continue;
+        p[i] -= (gx / k1) * d; p[i + 1] -= (gy / k1) * d; p[i + 2] -= (gz / k1) * d;
+      }
     }
 
     if (MI) symmetrize(p);

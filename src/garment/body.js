@@ -50,6 +50,7 @@ export function makeBody(size = 'M', poseId = 'ghost', opts = {}) {
 
   // torso cross-sections: y, half-width a, half-depth b, z centre
   const levels = [
+    [-6, 104, 66, -16], // shoulder yoke: holds the back neckline up (like a hanger bar)
     [-30, 128, 88, -14],
     [-95, 168, 106, -8],
     [-170, 176, 116, -2],
@@ -233,8 +234,29 @@ export function bakeBody(body, cell = 9, margin = 48, withThin = false) {
 
   const ga = [0, 0, 0];
   const K = 30;
+  // optional temporary head (holds a hood up while it is sewn). The solver animates it into a
+  // flat cushion behind the upper back so the hood comes to rest spread out over the back.
+  // Ellipsoid radii in r; r[0] = 0 disables it.
+  const backAt = (y) => {
+    let best = P.levels[0];
+    for (const L of P.levels) if (Math.abs(L[0] - y) < Math.abs(best[0] - y)) best = L;
+    return best[3] - best[2]; // z of the back surface
+  };
+  const head = { r: [0, 0, 0], c: [0, 190 * P.h, -18 * P.D], backZ: backAt(-110) };
   function sample(x, y, z, shrink, ang, grad) {
-    const a = staticSample(x, y, z, shrink, grad);
+    let a = staticSample(x, y, z, shrink, grad);
+    if (head.all && head.r[0] > 1) {
+      const [rx, ry, rz] = head.r;
+      const qx = (x - head.c[0]) / rx, qy = (y - head.c[1]) / ry, qz = (z - head.c[2]) / rz;
+      const k0 = Math.hypot(qx, qy, qz);
+      const gx = qx / rx, gy = qy / ry, gz = qz / rz;
+      const k1 = Math.hypot(gx, gy, gz) || 1;
+      const hd = (k0 * (k0 - 1)) / k1;
+      if (hd < a) {
+        a = hd;
+        if (grad) { grad[0] = gx / k1; grad[1] = gy / k1; grad[2] = gz / k1; }
+      }
+    }
     const b = body.arm(x, y, z, shrink, ang, grad ? ga : null);
     if (b > a + K) {
       if (grad) normalize(grad);
@@ -263,6 +285,7 @@ export function bakeBody(body, cell = 9, margin = 48, withThin = false) {
     analytic: body.sdf,
     sdf: (x, y, z, shrink = 0, ang = body.finalAngle) => sample(x, y, z, shrink, ang, null),
     sample,
+    head,
     grid: { minX, minY, minZ, nx, ny, nz, cell },
   };
 }

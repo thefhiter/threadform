@@ -2,7 +2,7 @@
 // one), results cached in memory and in IndexedDB so a garment you've draped once loads
 // instantly next time.
 
-export const ENGINE_VERSION = 'drape-v8';
+export const ENGINE_VERSION = 'drape-v9';
 
 let worker = null;
 let current = null;

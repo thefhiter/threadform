@@ -49,7 +49,15 @@ function GarmentPicker() {
                 role="option"
                 aria-selected={x.id === garment}
                 className={`garment-card ${x.id === garment ? 'is-on' : ''}`}
-                onClick={() => { useStore.getState().update((d) => { d.garment = x.id; }); setOpen(false); }}
+                onClick={() => {
+                  useStore.getState().update((d) => {
+                    d.garment = x.id;
+                    // sensible fabric for the garment (fleece for sweats), unless the user picked something else
+                    if (x.material) d.fabric.material = x.material;
+                    else if (d.fabric.material === 'fleece') d.fabric.material = 'cotton';
+                  });
+                  setOpen(false);
+                }}
               >
                 <Silhouette id={x.id} />
                 <strong>{x.name}</strong>

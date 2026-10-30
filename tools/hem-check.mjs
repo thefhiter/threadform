@@ -1,0 +1,12 @@
+import { draftGarment } from '../src/garment/patterns.js';
+import { makeBody, bakeBody } from '../src/garment/body.js';
+import { buildCloth } from '../src/garment/builder.js';
+import { drape } from '../src/garment/drape.js';
+const [id = 'hoodie', pose = 'hanger', noHead] = process.argv.slice(2);
+const g = draftGarment(id, 'M');
+const body = bakeBody(makeBody('M', pose, { boardHalfWidth: g.dims.W }));
+const c = buildCloth(g, body, 14);
+const r = drape(c, body, noHead === 'nohead' ? { head: false } : noHead ? JSON.parse(noHead) : {});
+const hemY = (pid) => { const v = c.edgeVerts[pid].hem; const mid = v[Math.floor(v.length / 2)]; return r.pos[mid * 3 + 1].toFixed(0); };
+const neckY = (pid, e) => { const v = c.edgeVerts[pid][e]; return v.map((i) => r.pos[i * 3 + 1]).reduce((a, b) => Math.min(a, b)).toFixed(0); };
+console.log(id, pose, noHead ? '(no head)' : '', 'front hem', hemY('front'), 'back hem', hemY('back'), 'front neck low', neckY('front', g.pieces[0].edges[0].id), 'back neck low', neckY('back', g.pieces[1].edges[0].id));
