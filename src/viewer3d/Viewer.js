@@ -184,7 +184,7 @@ export class Viewer {
     const hex = fabric.mode === 'gradient' ? fabric.gradient.stops[0].c : fabric.color;
     const n = parseInt(hex.slice(1), 16);
     const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
-    const sheenK = 0.25 + 0.75 * lum;
+    const sheenK = 0.08 + 0.92 * lum; // near-black fabric gets almost no sheen
     const sheenColor = new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.25 + 0.5 * lum);
     for (const [mat, tex] of [[m.outer, this.knitTex], [m.inner, this.knitTex], [m.rib, this.ribTex]]) {
       if (mat.normalMap !== tex) { mat.normalMap = tex; mat.needsUpdate = true; }

@@ -32,6 +32,7 @@
     "jspdf": "^4.2.1",
     "jszip": "^3.10.2",
     "lucide-react": "^1.64.0",
+    "mediabunny": "^1.64.0",
     "oidn-web": "^0.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

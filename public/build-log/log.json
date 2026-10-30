@@ -1,5 +1,5 @@
 {
-  "planned": 14,
+  "planned": 8,
   "steps": [
     {
       "n": 1,
@@ -78,6 +78,50 @@
       "status": "done",
       "time": "30/10/2026, 00:17:24",
       "image": "step-05.png"
+    },
+    {
+      "n": 6,
+      "title": "More garments, smarter cloth: crewneck sweatshirt, rib bands, studio-style views",
+      "text": "Added a fleece crewneck sweatshirt and taught the solver what a rib band does: once a garment is sewn, every rib-trimmed opening (neck, waistband, cuffs) keeps its ring shape — that fixed sagging back necks and uneven hems on the hanger (front/back hems now within ~5 mm). Views now turn the garment on its form like a real studio instead of moving the camera, so back shots keep the same light and backdrop.",
+      "points": [
+        "Sweatshirt: rib neck, cuffs and waistband (smoothed, snug bands that overlap the hem), stiffer fleece drape",
+        "Hoodie: fully drafted (hood panels, split neckline, kangaroo pocket) but kept experimental — a resting hood needs cloth-to-cloth collision; shipping it half-working would be worse than not at all",
+        "Dark fabrics: sheen tinted and scaled by fabric lightness so black stays black",
+        "Accessibility: all text and buttons now pass WCAG AA contrast in both themes",
+        "Editor: layers on pieces a garment doesn't have (e.g. sleeves on a tank) no longer break anything"
+      ],
+      "status": "done",
+      "time": "30/10/2026, 04:52:25",
+      "image": "step-06.png"
+    },
+    {
+      "n": 7,
+      "title": "Your BANKAI kit, prepared — on a BlankBuilder-style model",
+      "text": "You asked for your brand on a model like BlankBuilder's. Threadform rendered a complete BANKAI mockup kit from three brand templates — classic tee on a white hanger with leaf shadows (BlankBuilder's look), the oversized First Release tee, and a fleece crewneck — and saved it to your Desktop: 'BANKAI mockups (Threadform)'.",
+      "points": [
+        "6 path-traced product photos at 1600×2000 (Good quality + AI denoise, ~5 min each on this laptop's Intel GPU), incl. a transparent storefront cut-out",
+        "360° video: now frame-exact — every frame encoded with its own timestamp (WebCodecs H.264 → MP4 via Mediabunny): a smooth 6.0 s turn on any GPU",
+        "Print files at 300 DPI + SVG cut pattern, a 315 KB spec sheet (was 20 MB before switching its diagrams to JPEG), colourways contact sheet",
+        "Black fleece/cotton: sheen scaled to near zero on dark fabrics; remaining 'charcoal' look is the real ~4% gloss of cloth under a softbox"
+      ],
+      "status": "done",
+      "time": "30/10/2026, 05:35:37",
+      "image": "step-07.jpg"
+    },
+    {
+      "n": 8,
+      "title": "Shipped: tested, documented, on GitHub, one click from your Desktop",
+      "text": "Final checks done and everything is committed to a private GitHub repo with a README full of real screenshots and renders.",
+      "points": [
+        "10/10 unit tests (pattern drafting & grading, sleeve-cap fit, meshing, seams, mirror symmetry, drape physics, PNG DPI metadata)",
+        "Every exporter verified end-to-end in Chrome by downloading and inspecting the files",
+        "Production build checked; WCAG AA contrast in both themes; phone layout with bottom tabs",
+        "Desktop shortcut 'Threadform' (with its own icon) — opens the studio, starting a local server if needed",
+        "Repo: github.com/thefhiter/threadform (private)"
+      ],
+      "status": "done",
+      "time": "30/10/2026, 05:35:37",
+      "image": "step-08.png"
     }
   ]
 }

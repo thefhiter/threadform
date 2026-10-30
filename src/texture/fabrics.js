@@ -10,7 +10,7 @@ export const MATERIALS = {
   pique: { name: 'Piqué (polo)', knit: 'pique', tileMM: 3.2, rough: 0.9, sheen: 0.3, sheenRough: 0.75, normal: 0.9, gsm: 210 },
   rib: { name: 'Rib knit', knit: 'rib', tileMM: 3.0, rough: 0.9, sheen: 0.35, sheenRough: 0.7, normal: 1.0, gsm: 230 },
   waffle: { name: 'Waffle', knit: 'waffle', tileMM: 5.5, rough: 0.94, sheen: 0.25, sheenRough: 0.8, normal: 1.1, gsm: 240 },
-  fleece: { name: 'Fleece / French terry', knit: 'fleece', tileMM: 4.0, rough: 0.98, sheen: 0.85, sheenRough: 0.9, normal: 0.45, gsm: 320 },
+  fleece: { name: 'Fleece / French terry', knit: 'fleece', tileMM: 4.0, rough: 0.98, sheen: 0.6, sheenRough: 0.9, normal: 0.45, gsm: 320 },
   poly: { name: 'Polyester sport knit', knit: 'interlock', tileMM: 1.4, rough: 0.55, sheen: 0.2, sheenRough: 0.35, normal: 0.3, gsm: 140 },
   mesh: { name: 'Athletic mesh', knit: 'mesh', tileMM: 3.0, rough: 0.6, sheen: 0.2, sheenRough: 0.4, normal: 0.8, gsm: 130 },
 };

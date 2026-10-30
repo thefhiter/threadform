@@ -111,7 +111,15 @@ export async function exportSpecSheet({ unit = 'cm', onProgress } = {}) {
     const p = g.pieces.find((x) => x.id === piece.id);
     const b = p ? p.bounds : { minX: 0, minY: 0, w: piece.w, h: piece.h, maxX: piece.w, maxY: piece.h };
     const k = Math.min(cellW / b.w, 100 / b.h);
-    const img = renderPiece(piece.id, { dpi: 60, mode: 'panels' }).canvas.toDataURL('image/png');
+    // JPEG on white keeps the PDF small (PNG panels made it ~20 MB)
+    const panel = renderPiece(piece.id, { dpi: 60, mode: 'panels' }).canvas;
+    const flat = document.createElement('canvas');
+    flat.width = panel.width; flat.height = panel.height;
+    const fctx = flat.getContext('2d');
+    fctx.fillStyle = '#ffffff';
+    fctx.fillRect(0, 0, flat.width, flat.height);
+    fctx.drawImage(panel, 0, 0);
+    const img = flat.toDataURL('image/jpeg', 0.86);
     const pw = b.w * k, ph = b.h * k;
     if (cx + cellW > W - m + 1) { cx = m; cy += rowH + 16; rowH = 0; }
     if (cy + ph + 30 > H - m) { pdf.addPage(); header('Artwork placement (cont.)', pdf.getNumberOfPages()); cx = m; cy = 26; rowH = 0; }
@@ -120,7 +128,7 @@ export async function exportSpecSheet({ unit = 'cm', onProgress } = {}) {
     pdf.setFont('helvetica', 'normal');
     const ox = cx + (cellW - pw) / 2, oy = cy + 4;
     // the panel image includes 5 mm bleed on each side
-    pdf.addImage(img, 'PNG', ox - 5 * k, oy - 5 * k, pw + 10 * k, ph + 10 * k);
+    pdf.addImage(img, 'JPEG', ox - 5 * k, oy - 5 * k, pw + 10 * k, ph + 10 * k);
     pdf.setDrawColor(...MUTED);
     pdf.setLineWidth(0.2);
     if (p) {

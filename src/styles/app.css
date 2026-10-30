@@ -78,8 +78,8 @@ button:disabled { cursor: not-allowed; opacity: .42; }
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn-ghost { border-color: var(--line); background: var(--surface-2); }
 .btn-ghost:hover:not(:disabled) { background: var(--surface-3); border-color: var(--line-strong); }
-.btn-primary { background: var(--accent); color: var(--on-accent); }
-.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-primary { background: var(--accent-btn); color: var(--on-accent); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-btn-hover); }
 .btn-selected { background: var(--select-soft); border-color: var(--select); color: var(--select); }
 .btn-sm { height: 28px; padding: 0 10px; font-size: var(--fs-sm); }
 .btn-tile { flex-direction: column; height: 62px; gap: 5px; border: 1px solid var(--line); background: var(--surface-2); font-size: var(--fs-sm); padding: 0 6px; }

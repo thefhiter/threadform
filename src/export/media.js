@@ -9,58 +9,82 @@ function pickMime() {
   return opts.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || 'video/webm';
 }
 
-/** Records a turntable: the garment spins once while lights and backdrop stay put. */
+/**
+ * Records a turntable: the garment spins once while lights and backdrop stay put.
+ * Frame-exact: every frame is rendered and encoded with its own timestamp (WebCodecs H.264
+ * muxed to MP4 by Mediabunny), so the video is a smooth `seconds` long turn on any GPU.
+ * Falls back to MediaRecorder (real-time) where WebCodecs H.264 isn't available.
+ */
 export async function recordTurntable({ width = 1080, height = 1350, seconds = 6, fps = 30, onProgress } = {}) {
   const v = engine.viewer;
   const st = useStore.getState();
   if (!v || !engine.drape) throw new Error('The garment is still being sewn.');
   const r = v.renderer;
-  const mime = pickMime();
   const pr = r.getPixelRatio();
   const cam = v.camera.clone();
   cam.aspect = width / height;
   cam.updateProjectionMatrix();
+  const g = v.garmentGroup;
+  const rot0 = g.rotation.y;
+  v.paused = true;
   r.setPixelRatio(1);
   r.setSize(width, height, false);
-  v.paused = true;
+  r.render(v.scene, cam); // warm-up: compile at this size before timing anything
+  const total = Math.round(seconds * fps);
+  const restore = () => {
+    g.rotation.y = rot0;
+    r.setPixelRatio(pr);
+    r.setSize(v.size.w, v.size.h, false);
+    v.paused = false;
+    v.requestRender();
+  };
+  try {
+    const mb = await import('mediabunny');
+    const ok = await mb.canEncodeVideo('avc', { width, height });
+    if (ok) {
+      const output = new mb.Output({ format: new mb.Mp4OutputFormat(), target: new mb.BufferTarget() });
+      const source = new mb.CanvasSource(r.domElement, { codec: 'avc', bitrate: mb.QUALITY_HIGH });
+      output.addVideoTrack(source, { frameRate: fps });
+      await output.start();
+      for (let f = 0; f < total; f++) {
+        g.rotation.y = rot0 + (f / total) * Math.PI * 2;
+        r.render(v.scene, cam);
+        await source.add(f / fps, 1 / fps);
+        if (f % 5 === 0) onProgress?.(f / total, `Encoding frame ${f + 1} / ${total}`);
+      }
+      await output.finalize();
+      restore();
+      download(new Blob([output.target.buffer], { type: 'video/mp4' }), `${slug(st.doc.name)}-${st.doc.garment}-360.mp4`);
+      onProgress?.(1, 'Done');
+      return 'mp4';
+    }
+  } catch (e) {
+    console.warn('WebCodecs export failed, using MediaRecorder', e);
+  }
+  // fallback: real-time capture
+  const mime = pickMime();
   const stream = r.domElement.captureStream(fps);
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12_000_000 });
   const chunks = [];
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   const done = new Promise((res) => { rec.onstop = res; });
-  const g = v.garmentGroup;
-  const rot0 = g.rotation.y;
   rec.start();
-  const total = seconds * fps;
   await new Promise((resolve) => {
     let f = 0;
-    const t0 = performance.now();
     const tick = () => {
-      // pace by wall clock so the video plays at real speed
-      const target = Math.min(total, Math.floor(((performance.now() - t0) / 1000) * fps));
-      if (target > f || f === 0) {
-        f = Math.max(f + 1, target);
-        const t = Math.min(1, f / total);
-        const e = t; // constant speed reads best for turntables
-        g.rotation.y = rot0 + e * Math.PI * 2;
-        r.render(v.scene, cam);
-        onProgress?.(t, `Recording ${Math.round(t * 100)}%`);
-      }
-      if (f >= total) return resolve();
+      g.rotation.y = rot0 + (f / total) * Math.PI * 2;
+      r.render(v.scene, cam);
+      onProgress?.(f / total, `Recording ${Math.round((f / total) * 100)}%`);
+      if (++f > total) return resolve();
       requestAnimationFrame(tick);
     };
     tick();
   });
   rec.stop();
   await done;
-  g.rotation.y = rot0;
-  r.setPixelRatio(pr);
-  r.setSize(v.size.w, v.size.h, false);
-  v.paused = false;
-  v.requestRender();
-  const blob = new Blob(chunks, { type: mime.split(';')[0] });
+  restore();
   const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-  download(blob, `${slug(st.doc.name)}-${st.doc.garment}-360.${ext}`);
+  download(new Blob(chunks, { type: mime.split(';')[0] }), `${slug(st.doc.name)}-${st.doc.garment}-360.${ext}`);
   onProgress?.(1, 'Done');
   return ext;
 }
