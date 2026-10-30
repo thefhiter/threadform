@@ -14,7 +14,7 @@ const ago = (t) => {
   return new Date(t).toLocaleDateString();
 };
 
-const TEMPLATE_GARMENT = { 'bankai-classic': 'tee', bankai: 'tee-oversized', blank: 'tee', sunset: 'tee' };
+const TEMPLATE_GARMENT = { 'bankai-classic': 'tee', bankai: 'tee-oversized', 'bankai-sweat': 'sweatshirt', blank: 'tee', sunset: 'tee' };
 
 export default function Gallery() {
   const close = () => useStore.getState().setUI({ galleryOpen: false });

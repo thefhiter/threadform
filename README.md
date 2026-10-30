@@ -15,8 +15,8 @@ rather than shipped as fixed models, every size is graded, and everything BlankB
 
 | | |
 |---|---|
-| **Real patterns** | Classic, oversized, crop and long-sleeve tees and a tank top, drafted from measurements and graded **XS–3XL**. Sleeve caps are solved to fit the armhole, as a pattern maker would. |
-| **Cloth simulation** | Pieces are meshed (constrained Delaunay) and *virtually sewn* around an invisible mannequin by a position-based cloth solver in a Web Worker. Three poses: **hanger**, **ghost mannequin**, **flat lay**. |
+| **Real patterns** | Classic, oversized, crop and long-sleeve tees, a tank top and a crewneck sweatshirt, drafted from measurements and graded **XS–3XL**. Sleeve caps are solved to fit the armhole, as a pattern maker would. |
+| **Cloth simulation** | Pieces are meshed (constrained Delaunay) and *virtually sewn* around an invisible mannequin by a position-based cloth solver in a Web Worker — mirror-symmetric, with rib bands that keep necklines, cuffs and waistbands in shape. Three poses: **hanger**, **ghost mannequin**, **flat lay**. |
 | **True print size** | The 3D texture *is* the flat pattern, so a 25 cm print on the pattern is 25 cm on the garment and in the print file. |
 | **Pattern editor** | Rulers in mm/cm/in, snapping to the centre line and classic chest positions, live "print size" and "distance below collar", inside prints (neck labels), artwork that continues across seams, all-over repeats. |
 | **Design tools** | Images (drop/paste, one-click white-background removal, hue/saturation/contrast), text with 14 bundled fonts incl. Japanese and Arabic, arched text, outlines, shapes, blend modes, layers, undo/redo. |
@@ -25,7 +25,7 @@ rather than shipped as fixed models, every size is graded, and everything BlankB
 | **Studio renders** | Path tracing with [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) (WebGPU, WebGL fallback) + **Open Image Denoise**. Catalogue, square, story and banner sizes, transparent PNG/WebP. |
 | **Exports** | Print files (PNG per piece at 150–300 DPI with the DPI written into the file + real-scale SVG cut pattern), PDF spec sheet, 360° MP4, colourway sets with a contact sheet, `.threadform` project files. |
 | **Projects** | Unlimited designs autosaved in the browser (IndexedDB). |
-| **Your brand** | Ships with the **BANKAI** brand kit (logos, the *First Release* print, brand colours) and two BANKAI templates. |
+| **Your brand** | Ships with the **BANKAI** brand kit (logos, the *First Release* print, brand colours) and three BANKAI templates: classic tee on a hanger, oversized *First Release* tee, crewneck sweatshirt. |
 
 ### Path-traced render (made on a laptop's integrated GPU)
 
@@ -56,7 +56,7 @@ npm test           # garment engine + export tests
 npm run build      # static site in dist/
 ```
 
-On Windows you can also double-click **`start-threadform.bat`**: it builds once and opens the app.
+On Windows you can also double-click **`start-threadform.bat`** (or the *Threadform* Desktop shortcut): it builds once, starts a local server and opens the app — or just opens it if it's already running.
 
 Studio renders use WebGPU when the browser supports it (Chrome / Edge); otherwise the WebGL
 path tracer is used (the first render compiles shaders, which can take a minute).
@@ -74,6 +74,13 @@ src/ui          React UI (inspector, dialogs, controls)
 test/           node:test suites
 tools/          build log, screenshot and render harnesses (Playwright)
 ```
+
+## Roadmap
+
+- **Hoodie** — the pattern (hood panels, split neckline, kangaroo-pocket patch) is drafted in
+  `patterns.js` but not offered yet: a hood resting on the back needs cloth-to-cloth collision,
+  which the solver doesn't have yet.
+- Polo and jersey (V-neck) blocks, more poses, multi-language UI.
 
 ## Credits & licences
 

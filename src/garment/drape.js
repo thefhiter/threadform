@@ -30,7 +30,7 @@ export const DRAPE_DEFAULTS = {
 };
 
 export function drape(cloth, body, options = {}) {
-  const o = { ...DRAPE_DEFAULTS, ...options };
+  const o = { ...DRAPE_DEFAULTS, ...(cloth.drapeOpts || {}), ...options };
   const N = cloth.N;
   const x = Float64Array.from(cloth.pos);
   const p = new Float64Array(N * 3);

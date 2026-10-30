@@ -32,6 +32,7 @@ export const BRAND_KITS = [
 export const TEMPLATES = [
   { id: 'bankai-classic', name: 'BANKAI · Classic tee', desc: 'Black classic tee on a hanger, poster print on the chest, leaf shadows' },
   { id: 'bankai', name: 'BANKAI · The First Release', desc: 'Oversized heavyweight tee, poster back print, 卍解 sleeve' },
+  { id: 'bankai-sweat', name: 'BANKAI · Crewneck', desc: 'Black fleece sweatshirt, chest logo, 卍解 sleeve, ghost mannequin' },
   { id: 'blank', name: 'Blank tee', desc: 'Start from an empty classic tee' },
   { id: 'sunset', name: 'Sunset gradient', desc: 'Dip-dye gradient tee under palm shadows' },
 ];
@@ -88,6 +89,24 @@ export async function loadTemplate(id) {
     doc.inside = [
       text({ piece: 'back', x: 0, y: 55, text: 'BANKAI\nSIZE M · 100% COTTON', font: 'Inter', weight: 800, fontSize: 8, color: '#f2efe8', letterSpacing: 0.12 }),
     ];
+    st.loadProject(doc, useStore.getState().assets);
+    return;
+  }
+  if (id === 'bankai-sweat') {
+    const [logo] = await Promise.all([loadAsset('./brand/bankai/logo-white.png', 'BANKAI logo')]);
+    await Promise.all(['Anton', 'Noto Sans JP'].map((f) => document.fonts.load(`900 40px "${f}"`, '卍解BANKAI').catch(() => {})));
+    const doc = newDoc({ name: 'BANKAI — Crewneck', garment: 'sweatshirt', size: 'L', pose: 'ghost' });
+    doc.fabric = { ...doc.fabric, material: 'fleece', color: '#141416', texture: 0.6, knit: 1.1, wrinkles: 0.45 };
+    doc.scene = { ...doc.scene, backdrop: '#d7d2c8', light: 'softbox', keyAngle: 36, gobo: 'window', hanger: false };
+    const chest = image(logo, { piece: 'front', x: 0, y: 0, w: 210 });
+    chest.y = frontNeckDrop('sweatshirt', 'L') + 85 + chest.h / 2;
+    doc.layers = [
+      chest,
+      text({ piece: 'front', x: 0, y: chest.y + chest.h / 2 + 16, text: '卍解 · THE FIRST RELEASE', font: 'Noto Sans JP', weight: 900, fontSize: 10, color: '#e3262d', letterSpacing: 0.2 }),
+      text({ piece: 'sleeveL', x: 0, y: 230, text: '卍解', font: 'Noto Sans JP', weight: 900, fontSize: 52, color: '#e3262d' }),
+      text({ piece: 'back', x: 0, y: 70, text: 'BANKAI SUPPLY', font: 'Anton', fontSize: 22, color: '#f2efe8', letterSpacing: 0.18 }),
+    ];
+    doc.inside = [text({ piece: 'back', x: 0, y: 55, text: 'BANKAI\nSIZE L · FLEECE', font: 'Inter', weight: 800, fontSize: 8, color: '#f2efe8', letterSpacing: 0.12 })];
     st.loadProject(doc, useStore.getState().assets);
     return;
   }

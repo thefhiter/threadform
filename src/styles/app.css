@@ -47,7 +47,8 @@ button:disabled { cursor: not-allowed; opacity: .42; }
 .garment-btn { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; height: 36px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--line); }
 .garment-btn:hover { border-color: var(--line-strong); }
 .garment-btn .silhouette { width: 30px; height: 26px; }
-.garment-btn-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.garment-btn-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; white-space: nowrap; max-width: 150px; }
+.garment-btn-text small, .garment-btn-text strong { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .garment-btn-text strong { font-size: var(--fs); }
 .garment-btn-text small { font-size: 10.5px; color: var(--text-3); }
 .silhouette path { fill: var(--text-2); }
@@ -324,12 +325,12 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .exp-card .swatches { margin-top: 10px; align-items: center; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; }
 .link-btn { border: 0; background: transparent; color: var(--text-3); text-decoration: underline; font-size: var(--fs-xs); }
-.tpl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.tpl-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .tpl-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface-2); text-align: left; transition: border-color var(--dur), transform var(--dur-fast); }
 .tpl-card:hover { border-color: var(--accent); }
 .tpl-card svg { width: 100%; height: 74px; margin-bottom: 6px; }
 .tpl-card svg path { fill: var(--text-3); }
-.tpl-bankai-classic svg path, .tpl-bankai svg path { fill: #141416; stroke: #e3262d; stroke-width: 6; }
+.tpl-bankai-classic svg path, .tpl-bankai svg path, .tpl-bankai-sweat svg path { fill: #141416; stroke: #e3262d; stroke-width: 6; }
 .tpl-sunset svg path { fill: #ff8c61; }
 .tpl-card strong { font-size: var(--fs); }
 .tpl-card small { color: var(--text-3); font-size: 11px; line-height: 1.35; }

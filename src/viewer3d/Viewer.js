@@ -19,11 +19,13 @@ export const LIGHTS = {
   sunset: { name: 'Golden hour', key: [1.3, 58, 12], fill: 0.25, rim: 0.6, env: 0.3, keyColor: '#ffc38a', spot: 18, penumbra: 0.6, fillColor: '#8fb2ff' },
 };
 
+// Product-photo views turn the garment on its hanger/form; the camera, backdrop and lights
+// stay where they are, as in a real studio.
 const VIEWS = {
-  front: { az: 0, el: 4 },
-  three: { az: 32, el: 8 },
-  side: { az: 90, el: 4 },
-  back: { az: 180, el: 4 },
+  front: { turn: 0, el: 4 },
+  three: { turn: -0.56, el: 6 },
+  side: { turn: -Math.PI / 2, el: 4 },
+  back: { turn: Math.PI, el: 4 },
 };
 
 export class Viewer {
@@ -183,11 +185,13 @@ export class Viewer {
     const n = parseInt(hex.slice(1), 16);
     const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
     const sheenK = 0.25 + 0.75 * lum;
+    const sheenColor = new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.25 + 0.5 * lum);
     for (const [mat, tex] of [[m.outer, this.knitTex], [m.inner, this.knitTex], [m.rib, this.ribTex]]) {
       if (mat.normalMap !== tex) { mat.normalMap = tex; mat.needsUpdate = true; }
       mat.normalScale.set(strength, strength);
       mat.roughness = M.rough;
       mat.sheen = M.sheen * sheenK;
+      mat.sheenColor.copy(sheenColor);
       mat.sheenRoughness = M.sheenRough;
       const b = fabric.brightness ?? 1;
       mat.color.setRGB(b, b, b);
@@ -320,16 +324,23 @@ export class Viewer {
     const fitH = (size.y * 1.18) / 2 / Math.tan(fov / 2);
     const fitW = (Math.max(size.x, size.z) * 1.15) / 2 / Math.tan(fov / 2) / this.camera.aspect;
     const dist = Math.max(fitH, fitW, 0.8);
-    const az = THREE.MathUtils.degToRad(v.az), el = THREE.MathUtils.degToRad(v.el);
-    const to = new THREE.Vector3(center.x + Math.sin(az) * Math.cos(el) * dist, center.y + Math.sin(el) * dist, center.z + Math.cos(az) * Math.cos(el) * dist);
+    const el = THREE.MathUtils.degToRad(v.el);
+    const to = new THREE.Vector3(center.x, center.y + Math.sin(el) * dist, center.z + Math.cos(el) * dist);
+    const turn = v.turn;
     if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.camera.position.copy(to);
       this.controls.target.copy(center);
+      this.garmentGroup.rotation.y = turn;
+      this.updateTable();
       this.controls.update();
       this.requestRender();
       return;
     }
-    this.tween = { t0: performance.now(), dur: 520, fromP: this.camera.position.clone(), fromT: this.controls.target.clone(), toP: to, toT: center };
+    // shortest way round
+    let from = this.garmentGroup.rotation.y;
+    while (turn - from > Math.PI) from += Math.PI * 2;
+    while (from - turn > Math.PI) from -= Math.PI * 2;
+    this.tween = { t0: performance.now(), dur: 620, fromP: this.camera.position.clone(), fromT: this.controls.target.clone(), toP: to, toT: center, fromR: from, toR: turn };
   }
 
   stepTween() {
@@ -339,9 +350,18 @@ export class Viewer {
     // orbit-ish interpolation: lerp then keep distance
     this.camera.position.lerpVectors(tw.fromP, tw.toP, e);
     this.controls.target.lerpVectors(tw.fromT, tw.toT, e);
+    if (tw.toR !== undefined) this.garmentGroup.rotation.y = tw.fromR + (tw.toR - tw.fromR) * e;
     this.controls.update();
     this.requestRender();
-    if (t >= 1) this.tween = null;
+    if (t >= 1) { this.tween = null; this.updateTable(); }
+  }
+
+  /** Flat lay: keep the table just behind the garment whichever side faces up. */
+  updateTable() {
+    if (this.pose !== 'flat' || !this.pickables?.length) return;
+    this.garmentGroup.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(this.pickables[0]);
+    this.table.position.set(0, (box.min.y + box.max.y) / 2, box.min.z - 0.0015);
   }
 
   /** Raycast the garment. Returns { u, v, trim } in atlas UV space, or null. */

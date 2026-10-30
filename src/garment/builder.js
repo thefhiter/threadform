@@ -235,6 +235,7 @@ export function buildCloth(garment, body, spacing = 14) {
   }
 
   return {
+    drapeOpts: garment.drape || null,
     ribLoops,
     head: !!garment.head,
     extra,

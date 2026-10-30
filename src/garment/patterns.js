@@ -377,6 +377,7 @@ function draftSweatshirt(size) {
     },
     stitch: [],
     defaultMaterial: 'fleece',
+    drape: { bend: 0.2 }, // fleece: stiffer than jersey, folds in bigger, softer rolls
     measures: { halfChest: Math.round(ua.x * 2), length: Math.round(L + 62), sleeve: Math.round(sleeveLen + 62), shoulder: Math.round(sx * 2) },
     dims: { sx, sd, armDepth, W: ua.x, L, nh, wb, hc },
   };

@@ -10,9 +10,10 @@ import './styles/app.css';
 import App from './App.jsx';
 import * as actions from './actions.js';
 import * as templates from './templates.js';
+import { getStudioRenderer } from './render/pathRender.js';
 import { useStore } from './state/store.js';
 
 // handy for automation & debugging from the console
-window.__tf = { actions, templates, store: useStore };
+window.__tf = { actions, templates, store: useStore, getStudioRenderer };
 
 createRoot(document.getElementById('root')).render(<App />);

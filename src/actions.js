@@ -49,7 +49,7 @@ function defaultSpot(pid) {
 export function pieceForNew() {
   const s = S();
   const sel = s.ui.selection && findLayer(s.doc, s.ui.selection);
-  if (sel?.piece) return sel.piece;
+  if (sel?.piece && engine.garment?.layout.pos[sel.piece]) return sel.piece;
   return s.ui.side === 'inside' ? 'back' : 'front';
 }
 
@@ -199,6 +199,7 @@ export function alignLayer(how, id = S().ui.selection) {
   const g = engine.garment;
   const p = g.pieces.find((x) => x.id === l.piece);
   const t = g.trims.find((x) => x.id === l.piece);
+  if (!p && !t) return; // the layer sits on a piece this garment doesn't have
   const b = p ? p.bounds : { minX: 0, maxX: t.w, minY: 0, maxY: t.h };
   const neck = p?.edges.find((e) => e.id === 'neck');
   const neckY = neck ? neck.pts.reduce((m, q) => Math.max(m, q.y), 0) : b.minY;

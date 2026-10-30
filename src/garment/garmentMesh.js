@@ -246,28 +246,54 @@ function buildRib(garment, r, P, normals, weld, trim) {
   const pos = new Float32Array(cols * rows * 3);
   const uv = new Float32Array(cols * rows * 2);
   const lean = 0.2; // ribs lean slightly in towards the neck
-  for (let k = 0; k < cols; k++) {
-    const li = order[k];
+  // Base frame per loop vertex (edge point, outward normal, "up" = away from the garment),
+  // smoothed along the loop: a rib band gathers the fabric into a smooth ring, so wide bands
+  // (waistband, cuffs) follow a smoothed path and overlap the wavy hem a little.
+  // smoothing window scales with the ring (a cuff ring has only ~17 points)
+  const m = Math.max(1, Math.min(h > 40 ? 5 : 2, Math.floor(n / 14)));
+  const ov = h > 40 ? 14 : 0;
+  const raw = new Float32Array(n * 9);
+  for (let li = 0; li < n; li++) {
     const v = loop[li];
     const prev = loop[(li - 1 + n) % n], next = loop[(li + 1) % n];
     let tx = P[next * 3] - P[prev * 3], ty = P[next * 3 + 1] - P[prev * 3 + 1], tz = P[next * 3 + 2] - P[prev * 3 + 2];
     const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
     const nx = normals[v * 3], ny = normals[v * 3 + 1], nz = normals[v * 3 + 2];
-    // up = away from the garment, perpendicular to the edge
     let ux = -inward[li * 3], uy = -inward[li * 3 + 1], uz = -inward[li * 3 + 2];
     const dt = ux * tx + uy * ty + uz * tz; ux -= dt * tx; uy -= dt * ty; uz -= dt * tz;
     const dn = ux * nx + uy * ny + uz * nz; ux -= dn * nx; uy -= dn * ny; uz -= dn * nz;
-    const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+    const ul = Math.hypot(ux, uy, uz) || 1;
+    raw.set([P[v * 3], P[v * 3 + 1], P[v * 3 + 2], nx, ny, nz, ux / ul, uy / ul, uz / ul], li * 9);
+  }
+  const fr = new Float32Array(n * 9);
+  for (let li = 0; li < n; li++) {
+    for (let j = -m; j <= m; j++) {
+      const q = ((li + j) % n + n) % n;
+      for (let c = 0; c < 9; c++) fr[li * 9 + c] += raw[q * 9 + c] / (2 * m + 1);
+    }
+    for (const o3 of [3, 6]) {
+      const l = Math.hypot(fr[li * 9 + o3], fr[li * 9 + o3 + 1], fr[li * 9 + o3 + 2]) || 1;
+      fr[li * 9 + o3] /= l; fr[li * 9 + o3 + 1] /= l; fr[li * 9 + o3 + 2] /= l;
+    }
+  }
+  for (let k = 0; k < cols; k++) {
+    const li = order[k];
+    const F = li * 9;
+    const nx = fr[F + 3], ny = fr[F + 4], nz = fr[F + 5];
+    const ux = fr[F + 6], uy = fr[F + 7], uz = fr[F + 8];
     // lean inwards
     let lx = ux - nx * lean, ly = uy - ny * lean, lz = uz - nz * lean;
     const ll = Math.hypot(lx, ly, lz) || 1; lx /= ll; ly /= ll; lz /= ll;
+    // overlapping bands sit on top of the fabric
+    const bx = fr[F] + nx * (ov ? 2 : 0) - lx * ov, by = fr[F + 1] + ny * (ov ? 2 : 0) - ly * ov, bz = fr[F + 2] + nz * (ov ? 2 : 0) - lz * ov;
     const u = (cum[k] / total) * trim.w;
     for (let j = 0; j < rows; j++) {
-      const [s, w, py] = prof[j];
+      const [sv, w, py] = prof[j];
+      const s2 = sv * ((h + ov) / h);
       const idx = (k * rows + j) * 3;
-      pos[idx] = (P[v * 3] + lx * s + nx * w) * MM;
-      pos[idx + 1] = (P[v * 3 + 1] + ly * s + ny * w) * MM;
-      pos[idx + 2] = (P[v * 3 + 2] + lz * s + nz * w) * MM;
+      pos[idx] = (bx + lx * s2 + nx * w) * MM;
+      pos[idx + 1] = (by + ly * s2 + ny * w) * MM;
+      pos[idx + 2] = (bz + lz * s2 + nz * w) * MM;
       uv[(k * rows + j) * 2] = (o.x + u) / garment.layout.w;
       uv[(k * rows + j) * 2 + 1] = 1 - (o.y + py) / garment.layout.h;
     }

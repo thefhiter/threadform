@@ -82,7 +82,7 @@ function LayersList() {
             ) : (
               <span className="layer-name" onDoubleClick={() => setRenaming(l.id)} title="Double-click to rename">{l.type === 'text' ? l.text.split('\n')[0] || 'Text' : l.name}</span>
             )}
-            <span className="layer-meta">{l.type === 'repeat' ? 'All-over print' : `${pieceName(l.piece)}${l.wrap ? ' · wraps seams' : ''}`}</span>
+            <span className="layer-meta">{l.type === 'repeat' ? 'All-over print' : engine.garment && !engine.garment.layout.pos[l.piece] ? `not on this garment (${l.piece})` : `${pieceName(l.piece)}${l.wrap ? ' · wraps seams' : ''}`}</span>
           </div>
           <IconButton icon={l.visible ? Eye : EyeOff} size={14} label={l.visible ? 'Hide' : 'Show'} onClick={(e) => { e.stopPropagation(); patchLayer(l.id, { visible: !l.visible }); }} />
           <IconButton icon={l.locked ? Lock : LockOpen} size={14} label={l.locked ? 'Unlock' : 'Lock'} className={l.locked ? '' : 'dim'} onClick={(e) => { e.stopPropagation(); patchLayer(l.id, { locked: !l.locked }); }} />

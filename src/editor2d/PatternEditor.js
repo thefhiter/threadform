@@ -130,6 +130,8 @@ export class PatternEditor {
     return { x: o.x + x, y: o.y + y };
   }
   isTrim(pid) { return !!this.garment.trims.find((t) => t.id === pid); }
+  /** Layers can sit on pieces the current garment doesn't have (e.g. sleeves on a tank top). */
+  hasPiece(pid) { return !!(pid && this.garment?.layout.pos[pid]); }
 
   pieceAt(X, Y) {
     const g = this.garment;
@@ -165,7 +167,7 @@ export class PatternEditor {
     const ls = this.layers();
     for (let i = ls.length - 1; i >= 0; i--) {
       const l = ls[i];
-      if (!l.visible || l.type === 'repeat' || !l.piece) continue;
+      if (!l.visible || l.type === 'repeat' || !this.hasPiece(l.piece)) continue;
       const q = this.layerQuad(l);
       if (pointInPolygon({ x: sx, y: sy }, q.pts)) return l;
     }
@@ -203,7 +205,7 @@ export class PatternEditor {
     const l = findLayer(s.doc, id);
     if (!l) return null;
     const onSide = s.doc[sideKey(s.ui.side)].includes(l);
-    return onSide ? l : null;
+    return onSide && this.hasPiece(l.piece) ? l : null;
   }
 
   // --- events ---------------------------------------------------------------------------
@@ -484,7 +486,7 @@ export class PatternEditor {
     const ls = this.layers();
     if (this.hover && this.hover !== st.ui.selection) {
       const l = ls.find((x) => x.id === this.hover);
-      if (l) this.strokeQuad(this.layerQuad(l).pts, C.select, 1, [4, 3]);
+      if (l && this.hasPiece(l.piece)) this.strokeQuad(this.layerQuad(l).pts, C.select, 1, [4, 3]);
     }
     const sel = this.selected();
     if (sel && sel.piece) this.drawSelection(sel, unit);
