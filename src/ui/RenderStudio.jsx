@@ -35,6 +35,7 @@ export default function RenderStudio() {
   const job = useRef(null);
   const size = sizeId === 'custom' ? custom : SIZES.find((s) => s.id === sizeId);
   const [denoise, setDenoise] = useState(true);
+  const [backend, setBackend] = useState(''); // must exist before the effect below reads it
   const [target, setTarget] = useState(QUALITY[quality].samples);
   useEffect(() => setTarget(backend === 'webgl' ? ({ draft: 48, good: 160, high: 400, max: 900 })[quality] : QUALITY[quality].samples), [quality, backend]);
 
@@ -42,7 +43,6 @@ export default function RenderStudio() {
     if (job.current) job.current.stop = true;
   };
 
-  const [backend, setBackend] = useState('');
   useEffect(() => {
     // start the GPU renderer as soon as the studio opens (kernels compile once per session)
     getStudioRenderer().then((r) => setBackend(r.backend)).catch(() => {});

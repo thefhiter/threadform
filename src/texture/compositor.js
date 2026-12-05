@@ -109,6 +109,8 @@ export function measureText(l) {
   return { w: Math.max(1, w + (l.strokeWidth || 0) * 2), h: Math.max(1, h + (l.strokeWidth || 0) * 2) };
 }
 
+const JOINED = /[֐-ࣿऀ-෿יִ-﷿ﹰ-﻿]/;
+
 function drawText(ctx, l) {
   const size = l.fontSize || 40;
   const nat = measureText(l);
@@ -164,7 +166,9 @@ function drawText(ctx, l) {
   const top = -((lines.length - 1) * lh) / 2;
   paint((op) => {
     lines.forEach((line, i) => {
-      if (!ls) { op(line, x0, top + i * lh); return; }
+      // joined scripts (Arabic, Hebrew, Indic…) must be drawn as a whole line so the browser
+      // shapes them; per-letter drawing would break every connection
+      if (!ls || JOINED.test(line)) { op(line, x0, top + i * lh); return; }
       // manual letter spacing
       const chars = [...line];
       const widths = chars.map((c) => ctx.measureText(c).width);
