@@ -9,6 +9,12 @@ and is an independent, original rebuild that goes further: garments are *drafted
 rather than shipped as fixed models, every size is graded, and everything BlankBuilder sells
 (cloud renders, full-size print files, multiple projects) is free and runs locally.
 
+### ▶ Try it: **[thefhiter.github.io/threadform](https://thefhiter.github.io/threadform/)**
+
+The website ([`site/`](site)) is the landing page; the studio itself runs at [`/app/`](https://thefhiter.github.io/threadform/app/). Both deploy from `master` through [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
+
+![Website](docs/images/website-desktop.jpg)
+
 ![Threadform studio](docs/images/studio-dark.png)
 
 ## What it does
@@ -51,6 +57,10 @@ Pieces start as a loose barrel around the mannequin, seams zip closed, arms lowe
 and the cloth settles. Debug it live in `/drape-lab.html`.
 
 ![Sewing timeline](docs/images/sewing-timeline.png)
+
+### The website on a phone
+
+<img src="docs/images/website-phone.jpg" alt="Website on a phone" width="300">
 
 ### Light theme and phone layout
 

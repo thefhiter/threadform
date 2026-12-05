@@ -81,20 +81,21 @@ section { scroll-margin-top: 80px; }
 .features, .how, .renders, .next, .faq { padding: clamp(70px, 10vw, 130px) 0 0; }
 
 /* feature grid */
-.grid { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.grid { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
 .card { background: var(--ink-2); border-radius: var(--r); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; transition: transform .35s var(--ease), box-shadow .35s; }
 .card:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px rgba(255, 91, 58, .45), 0 24px 60px rgba(0, 0, 0, .45); }
 .card .media { aspect-ratio: 4 / 5; background: #111; overflow: hidden; }
 .card .media video, .card .media img { width: 100%; height: 100%; object-fit: cover; }
 .card .txt { padding: 20px 22px 24px; }
 .card b { font: 800 13px/1 Inter; letter-spacing: .12em; color: var(--accent); }
-.card h3 { font: 800 22px/1.2 Inter; letter-spacing: -.01em; margin: 10px 0 8px; }
-.card p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.55; }
+.card h3 { font: 800 20px/1.2 Inter; letter-spacing: -.01em; margin: 10px 0 8px; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
 .card p strong { color: var(--paper); }
 .card-wide { grid-column: span 2; }
-.card-wide .media { aspect-ratio: 1188 / 850; }
+.card-wide .media { aspect-ratio: 8 / 5; }
 .card-hero { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; }
-.card-hero .media { aspect-ratio: 4 / 5; }
+.card-hero .media { aspect-ratio: auto; height: 100%; min-height: 420px; }
+.card .media img[src*='f09'] { object-position: 0 0; }
 .card-hero .txt { align-self: center; padding: 34px; }
 .card-hero h3 { font: 400 clamp(40px, 4.4vw, 64px)/1 Anton; text-transform: uppercase; }
 
@@ -157,6 +158,7 @@ section { scroll-margin-top: 80px; }
   .phone { width: min(78vw, 340px); transform: none; }
   .grid { grid-template-columns: repeat(2, 1fr); }
   .card-hero { grid-template-columns: 1fr; }
+  .card-hero .media { aspect-ratio: 4 / 5; height: auto; min-height: 0; }
   .steps, .votes { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
